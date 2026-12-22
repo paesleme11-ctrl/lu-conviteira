@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lu Conviteira! ✨</title>
+  <meta property="og:title" content="Lu Conviteira! ✨" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://luconviteira.com.br/dahedz2ty4u/_assets/images/ae8820768bc5f4933997b392759691b7.jpg" />
+
+  <!-- Meta Pixel Code -->
+  <script>
+  !function(f,b,e,v,n,t,s)
+  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+  n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];
+  s.parentNode.insertBefore(t,s)}(window, document,'script',
+  'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '2384434628999900');
+  fbq('track', 'PageView');
+  </script>
+  <noscript><img height="1" width="1" style="display:none"
+  src="https://www.facebook.com/tr?id=2384434628999900&ev=PageView&noscript=1"
+  /></noscript>
+  <!-- End Meta Pixel Code -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --sage-light: #ccddb0;
+      --sage-mid: #afcc7f;
+      --sky-blue: #92bed7;
+      --rose: #ee939a;
+      --cocoa: #6c453a;
+      --ink: #304254;
+      --white: #ffffff;
+      --font-display: 'Cinzel Decorative', Georgia, serif;
+      --font-serif-alt: 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Open Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+    }
+
+    .page {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--bg-page);
+    }
+
+    /* Seção 1: Hero */
+    .hero {
+      position: relative;
+      width: 100%;
+      max-width: 1366px;
+      min-height: 760px;
+      padding: 72px 28px 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(238, 147, 154, 0.28), transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(146, 190, 215, 0.30), transparent 48%),
+        var(--white);
+    }
+
+    .blob {
+      position: absolute;
+      pointer-events: none;
+      border-radius: 46% 54% 61% 39% / 41% 38% 62% 59%;
+      opacity: 0.85;
+    }
+
+    .blob--rose-top {
+      width: 460px;
+      height: 360px;
+      top: -110px;
+      left: -110px;
+      background: var(--rose);
+      transform: rotate(-14deg);
+    }
+
+    .blob--rose-bottom {
+      width: 480px;
+      height: 370px;
+      bottom: -120px;
+      right: -120px;
+      background: var(--rose);
+      transform: rotate(18deg);
+    }
+
+    .hero__content {
+      position: relative;
+      z-index: 2;
+      max-width: 980px;
+    }
+
+    .hero__title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(3.2rem, 9.5vw, 7.8rem);
+      line-height: 1.02;
+      color: var(--cocoa);
+      letter-spacing: 0.01em;
+    }
+
+    .hero__subtitle {
+      margin-top: 14px;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1.8rem, 4.6vw, 4.1rem);
+      line-height: 1.15;
+      color: var(--rose);
+      letter-spacing: 0.14em;
+    }
+
+    /* Seção 2: Card / Bloco de pedido */
+    .order-section {
+      width: 100%;
+      max-width: 1366px;
+      padding: 48px 20px 100px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .order-card {
+      position: relative;
+      width: 100%;
+      max-width: 1060px;
+      background: var(--sage-light);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 18px 45px rgba(108, 69, 58, 0.12);
+    }
+
+    .order-card__inner {
+      background: var(--sage-mid);
+      border-radius: 22px;
+      padding: clamp(36px, 6vw, 72px) clamp(24px, 5vw, 64px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 24px;
+    }
+
+    .order-card__heading {
+      font-family: var(--font-serif-alt);
+      font-weight: 700;
+      font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+      line-height: 1.15;
+      color: var(--white);
+      text-shadow: 0 2px 10px rgba(108, 69, 58, 0.2);
+    }
+
+    .order-card__wa-label {
+      font-family: var(--font-body);
+      font-size: clamp(1.6rem, 3.8vw, 3.1rem);
+      color: var(--cocoa);
+      text-decoration: underline;
+      text-underline-offset: 6px;
+      font-weight: 600;
+    }
+
+    .order-card__actions {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .btn-wa {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 18px 34px;
+      border-radius: 999px;
+      background: var(--sky-blue);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-size: clamp(1.05rem, 2.2vw, 1.55rem);
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 10px 24px rgba(48, 66, 84, 0.16);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-wa:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+
+    @media (max-width: 640px) {
+      .hero {
+        min-height: 540px;
+        padding: 56px 18px 72px;
+      }
+
+      .order-card {
+        padding: 16px;
+        border-radius: 20px;
+      }
+
+      .btn-wa {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero" aria-label="Apresentação">
+      <div class="blob blob--rose-top" aria-hidden="true"></div>
+      <div class="blob blob--rose-bottom" aria-hidden="true"></div>
+
+      <div class="hero__content">
+        <h1 class="hero__title">O seu evento</h1>
+        <p class="hero__subtitle">Começa aqui!</p>
+      </div>
+    </section>
+
+    <section class="order-section" aria-label="Fazer pedido">
+      <div class="order-card">
+        <div class="order-card__inner">
+          <h2 class="order-card__heading">Faça seu<br />pedido!</h2>
+          <p class="order-card__wa-label">WhatsApp</p>
+
+          <div class="order-card__actions">
+            <a
+              id="cta-whatsapp"
+              class="btn-wa"
+              href="https://wa.me/5521920500811?text=Quero%20saber%20mais%20sobre%20os%20convites%20digitais!"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Clique aqui e fale conosco!
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('cta-whatsapp');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        if (typeof fbq === 'function') {
+          fbq('track', 'Contact', { channel: 'whatsapp' });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
