@@ -2581,11 +2581,22 @@ document.addEventListener('keydown', (e) => {
       <div class="admin-tab" data-atab="logo" onclick="adminGoTab('logo')">🖼️ Logo</div>
       <div class="admin-tab" data-atab="ofertas" onclick="adminGoTab('ofertas')">🎁 Ofertas globais</div>
     <div class="admin-tab" data-atab="pedidos" onclick="adminGoTab('pedidos')">📦 Pedidos</div>
+    <div class="admin-tab" data-atab="bot" onclick="adminGoTab('bot');adminCarregarBot()">🤖 Bot</div>
+    <div class="admin-tab" data-atab="crm" onclick="adminGoTab('crm');adminCarregarCRM()">📇 CRM</div>
     </div>
 
     <!-- PRODUTOS -->
     <div class="admin-subpage" id="atab-pedidos">
       <div id="adminPedidosLista" style="display:grid;gap:10px;"></div>
+    </div>
+    <div class="admin-subpage" id="atab-crm">
+      <div id="adminCrmResumo" style="margin-bottom:14px;"></div>
+      <input type="text" id="adminCrmBusca" placeholder="Buscar por nome ou telefone" oninput="adminCrmRender()" style="margin-bottom:14px;">
+      <div id="adminCrmLista"></div>
+    </div>
+    <div class="admin-subpage" id="atab-bot">
+      <div id="adminBotFila" style="margin-bottom:22px;"></div>
+      <div id="adminBotBox"></div>
     </div>
     <div class="admin-subpage active" id="atab-produtos">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
@@ -2993,6 +3004,7 @@ async function adminCarregarTudo() {
   await Promise.all([carregarProdutos(), carregarBannersAdmin(), carregarCoresAdmin(), carregarLogoAdmin()]);
   adminCarregarOfertasGlobais();
   adminCarregarPedidos();
+  { const ab = new URLSearchParams(location.search).get('aba'); if (ab && document.getElementById('atab-' + ab)) { adminGoTab(ab); if (ab === 'crm') adminCarregarCRM(); if (ab === 'bot') adminCarregarBot(); } }
   adminRenderProdutos();
   adminRenderTemas();
   adminRenderModelos();
@@ -4317,6 +4329,124 @@ checarAcessoAdmin();
 carregarLogoAdmin();
 configurarGestoVoltarProduto();
 document.addEventListener('keydown', evento => { if (evento.key === 'Escape') fecharZoomMidiaProduto(); });
+
+
+// ── BOT DE ATENDIMENTO (configurações e fila de atendimento humano) ──────────
+let _botCfg = null;
+const _botRotulos = { saudacao:'Saudação', perguntaTema:'Pergunta do tema', temaNaoEncontrado:'Tema não encontrado ({tema}, {temas})', listaModelos:'Lista de modelos ({tema}, {lista})', modeloInvalido:'Número inválido ({max})', descricaoModelo:'Descrição do modelo ({modelo}, {preco}, {descricao}, {link})', comoFunciona:'Como funciona o pedido', ofertaBump:'Oferta do adicional ({valorBump})', bumpInvalido:'Resposta inválida na oferta', bumpAceito:'Adicional aceito', bumpRecusado:'Adicional recusado', resumoPedido:'Resumo do pedido ({modelo}, {preco}, {bumpLinha})', retornante:'Cliente que já falou antes', humanoChamado:'Chamando atendente', midiaNaoEntendida:'Áudio ou imagem recebidos' };
+const _botCampos = { chamarHumanoSeRetornante:'Passar para humano quem já falou antes', usarHistoricoDoWhatsapp:'Reconhecer pelo histórico do WhatsApp (conversas anteriores ao bot)', tentativasTema:'Tentativas de achar o tema antes de chamar humano', diasParaRetornante:'Dias parado para contar como "voltou"', minutosSemRespostaBump:'Minutos sem responder a oferta do adicional', enviarFotoDoModelo:'Enviar a foto do modelo escolhido', ativo:'Oferecer o adicional (formulário + QR Code)', nome:'Nome do adicional', valor:'Valor do adicional (R$, 0 = não mostrar)', numero:'WhatsApp do atendente que recebe o aviso (ex: 5521999999999)' };
+function _botCampo(path, v, rot) {
+  const k = escaparHTMLCatalogo(path), r = escaparHTMLCatalogo(rot || path.split('.').pop());
+  if (typeof v === 'boolean') return `<label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13.5px;"><input type="checkbox" data-k="${k}" data-t="b" ${v ? 'checked' : ''}> ${r}</label>`;
+  if (typeof v === 'number') return `<div class="admin-field"><label>${r}</label><input type="number" step="any" data-k="${k}" data-t="n" value="${v}"></div>`;
+  return `<div class="admin-field"><label>${r}</label>${String(v).length > 60 || String(v).includes('\n') ? `<textarea rows="${Math.min(8, String(v).split('\n').length + 1)}" data-k="${k}" data-t="s">${escaparHTMLCatalogo(v)}</textarea>` : `<input type="text" data-k="${k}" data-t="s" value="${escaparHTMLCatalogo(v)}">`}</div>`;
+}
+async function adminCarregarBot() {
+  adminCarregarFilaBot();
+  const box = document.getElementById('adminBotBox');
+  const d = await db.collection('config').doc('botConfig').get();
+  if (!d.exists) { box.innerHTML = '<div style="padding:24px;border:2px dashed #F0D6D3;border-radius:12px;">Ainda não há configurações. Abra o bot no computador (<b>iniciar-bot.bat</b>) uma vez, e volte aqui.</div>'; return; }
+  const c = _botCfg = d.data();
+  const sec = (tit, html) => `<h3 style="margin:22px 0 8px;font-size:15px;">${tit}</h3><div style="background:#fff;border:1px solid #F0D6D3;border-radius:12px;padding:6px 14px 12px;">${html}</div>`;
+  const sinon = Object.entries(c.sinonimos || {}).map(([k, v]) => k + ': ' + v.join(', ')).join('\n');
+  box.innerHTML =
+    sec('Atendente e oferta do adicional', ['numero'].map(k => _botCampo('atendente.' + k, (c.atendente || {})[k] || '', _botCampos[k])).join('') + Object.entries(c.bump || {}).map(([k, v]) => _botCampo('bump.' + k, v, _botCampos[k])).join('')) +
+    sec('Decisão com Gemini (cliente que volta a falar)', _botCampo('gemini.ativo', !!(c.gemini || {}).ativo, 'Usar o Gemini para decidir entre oferta e humano') + _botCampo('gemini.modelo', (c.gemini || {}).modelo || 'gemini-2.5-flash-lite', 'Modelo do Gemini') + '<p style="font-size:12px;opacity:.7;">A chave do Gemini fica só no computador do bot (arquivo .env). Pagamento, reclamação e pendência vão sempre para humano, por regra fixa.</p>') +
+    sec('Ofertas que o Gemini pode escolher', `<div class="admin-field"><label>Uma por linha: Nome :: Quando usar :: Texto da oferta (use {nomeSep} para o nome)</label><textarea rows="5" data-k="ofertas" data-t="of">${escaparHTMLCatalogo((c.ofertas || []).map(o => [o.nome, o.quando, o.texto].join(' :: ')).join('\n'))}</textarea></div>`) +
+    sec('Regras', Object.entries(c.regras || {}).map(([k, v]) => _botCampo('regras.' + k, v, _botCampos[k])).join('')) +
+    sec('Mensagens do bot', Object.entries(c.textos || {}).map(([k, v]) => _botCampo('textos.' + k, v, _botRotulos[k])).join('')) +
+    sec('Palavras que chamam um atendente', `<div class="admin-field"><label>Separe por vírgula</label><input type="text" data-k="palavrasAtendente" data-t="a" value="${escaparHTMLCatalogo((c.palavrasAtendente || []).join(', '))}"></div>`) +
+    sec('Sinônimos de temas', `<div class="admin-field"><label>Um por linha, no formato: Tema: sinônimo 1, sinônimo 2</label><textarea rows="5" data-k="sinonimos" data-t="o">${escaparHTMLCatalogo(sinon)}</textarea></div>`) +
+    '<button class="admin-btn-primary" style="margin-top:18px;" onclick="adminSalvarBot()">Salvar configurações do bot</button><p style="font-size:12px;opacity:.7;margin-top:6px;">As mudanças valem em até 20 segundos, sem reiniciar o bot. Variáveis entre chaves, como {tema}, são trocadas automaticamente.</p>';
+}
+async function adminSalvarBot() {
+  const novo = JSON.parse(JSON.stringify(_botCfg || {}));
+  document.querySelectorAll('#adminBotBox [data-k]').forEach(el => {
+    const ks = el.dataset.k.split('.'), tp = el.dataset.t; let v;
+    if (tp === 'b') v = el.checked;
+    else if (tp === 'n') v = Number(el.value) || 0;
+    else if (tp === 'a') v = el.value.split(',').map(s => s.trim()).filter(Boolean);
+    else if (tp === 'of') v = el.value.split('\n').map(l => l.split('::').map(s => s.trim())).filter(a => a[0] && a[2]).map(a => ({ id: a[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), nome: a[0], quando: a[1] || '', texto: a[2], ativa: true }));
+    else if (tp === 'o') { v = {}; el.value.split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) { const lista = l.slice(i + 1).split(',').map(s => s.trim()).filter(Boolean); if (lista.length) v[l.slice(0, i).trim()] = lista; } }); }
+    else v = el.value;
+    let o = novo; ks.slice(0, -1).forEach(k => { o[k] = o[k] || {}; o = o[k]; }); o[ks[ks.length - 1]] = v;
+  });
+  try { await db.collection('config').doc('botConfig').set(novo); _botCfg = novo; showToast('Configurações do bot salvas ✓'); }
+  catch (e) { showToast('Não foi possível salvar.', 'error'); }
+}
+async function adminCarregarFilaBot() {
+  const box = document.getElementById('adminBotFila');
+  try {
+    const s = await db.collection('bot_conversas').where('estado', '==', 'humano').get();
+    const l = s.docs.map(d => d.data()).sort((a, b) => (b.atualizadoEm || 0) - (a.atualizadoEm || 0));
+    box.innerHTML = `<h3 style="margin:0 0 8px;font-size:15px;">👤 Aguardando atendente (${l.length})</h3>` + (l.length ? l.map(c => `<div style="background:#fff;border:1px solid #F0D6D3;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <div style="flex:1;min-width:220px;font-size:13px;white-space:pre-line;"><b>${escaparHTMLCatalogo(c.nome || c.tel)}</b> · ${escaparHTMLCatalogo(c.tel)}${c.naoLida ? ' <span style="background:#FBE3E4;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;">nova mensagem</span>' : ''}\n${escaparHTMLCatalogo(c.resumo || c.motivo || '')}</div>
+      <a href="https://wa.me/${escaparHTMLCatalogo(c.tel)}" target="_blank" rel="noopener" style="padding:7px 12px;border:1.5px solid #F0D6D3;border-radius:9px;font-size:13px;font-weight:600;">Abrir no WhatsApp</a>
+      <button onclick="adminBotDevolver('${escaparHTMLCatalogo(c.tel)}')" style="padding:7px 12px;border:0;border-radius:9px;background:#D2737F;color:#fff;font-weight:700;">Devolver ao bot</button></div>`).join('') : '<div style="padding:16px;opacity:.7;">Nenhum atendimento pendente.</div>');
+  } catch (e) { box.innerHTML = ''; }
+}
+async function adminBotDevolver(tel) {
+  await db.collection('bot_conversas').doc(tel).set({ estado: 'tema', falhas: 0, naoLida: false, bump: null, bumpTentou: false, atualizadoEm: Date.now() }, { merge: true });
+  showToast('Conversa devolvida ao bot'); adminCarregarFilaBot();
+}
+
+
+// ── CRM (etapas do Vértice) ───────────────────────────────────────────────────
+const CRM_ETAPAS = ['Novo contato', 'Em atendimento', 'Orçamento enviado', 'Aguardando cliente', 'Aguardando empresa', 'Venda concluída', 'Perdido', 'Em análise'];
+let _crm = [];
+const _crmQuando = ms => { if (!ms) return '—'; const d = Math.floor((Date.now() - ms) / 86400000); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
+async function adminCarregarCRM() {
+  document.getElementById('adminCrmLista').innerHTML = '<div style="padding:20px;opacity:.7;">Carregando...</div>';
+  try { _crm = (await db.collection('crm_contatos').limit(600).get()).docs.map(d => ({ ...d.data(), tel: d.id })); }
+  catch (e) { document.getElementById('adminCrmLista').innerHTML = '<div style="padding:20px;">Não foi possível carregar o CRM.</div>'; return; }
+  adminCrmRender();
+}
+function adminCrmRender() {
+  const q = (document.getElementById('adminCrmBusca').value || '').toLowerCase();
+  const l = _crm.filter(c => !q || [c.nome, c.tel].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.ultimoContatoEm || 0) - (a.ultimoContatoEm || 0));
+  const hoje = new Date().toISOString().slice(0, 10), venc = _crm.filter(c => c.followup && c.followup <= hoje && c.etapa !== 'Venda concluída' && c.etapa !== 'Perdido');
+  document.getElementById('adminCrmResumo').innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;">${CRM_ETAPAS.map(e => `<div style="background:#fff;border:1px solid #F0D6D3;border-radius:10px;padding:6px 12px;font-size:12px;"><b style="font-size:16px;">${_crm.filter(c => c.etapa === e).length}</b><br>${e}</div>`).join('')}</div>` +
+    (venc.length ? `<div style="margin-top:10px;padding:10px 14px;background:#FBE3E4;border-radius:10px;font-size:13px;"><b>⏰ Follow-ups para hoje ou atrasados (${venc.length}):</b> ${venc.map(c => escaparHTMLCatalogo(c.nome || c.tel)).join(', ')}</div>` : '');
+  document.getElementById('adminCrmLista').innerHTML = l.length ? l.map(c => `<div style="background:#fff;border:1px solid #F0D6D3;border-radius:12px;padding:12px;margin-bottom:8px;">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;"><b>${escaparHTMLCatalogo(c.nome || c.tel)}</b> <span style="font-size:12px;opacity:.7;">${escaparHTMLCatalogo(c.tel)}</span>
+        <div style="font-size:12.5px;opacity:.8;">${escaparHTMLCatalogo([c.tema, c.modelo].filter(Boolean).join(' · ') || 'Sem pedido ainda')} · último contato ${_crmQuando(c.ultimoContatoEm)}${c.vendas ? ' · ' + c.vendas + ' compra(s)' : ''}</div></div>
+      <select onchange="adminCrmEtapa('${escaparHTMLCatalogo(c.tel)}',this.value)" style="width:auto;">${CRM_ETAPAS.map(e => `<option ${c.etapa === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
+      <a href="https://wa.me/${escaparHTMLCatalogo(c.tel)}" target="_blank" rel="noopener" style="padding:7px 12px;border:1.5px solid #F0D6D3;border-radius:9px;font-size:13px;font-weight:600;">WhatsApp</a>
+      <button onclick="adminCrmDetalhes('${escaparHTMLCatalogo(c.tel)}')" style="padding:7px 12px;border:1.5px solid #F0D6D3;border-radius:9px;background:#fff;font-weight:600;">Detalhes</button></div>
+    <div id="crmd-${escaparHTMLCatalogo(c.tel)}"></div></div>`).join('') : '<div style="padding:30px;text-align:center;opacity:.7;">Nenhum contato ainda. Eles aparecem aqui quando o bot começa a atender.</div>';
+}
+async function adminCrmEtapa(tel, etapa) {
+  const c = _crm.find(x => x.tel === tel); if (!c || c.etapa === etapa) return;
+  const extra = {};
+  if (etapa === 'Venda concluída') {
+    if (!confirm('Confirme: o comprovante de pagamento foi recebido? (A venda só conta com comprovante.)')) { adminCrmRender(); return; }
+    extra.vendas = (c.vendas || 0) + 1; extra.ultimaVendaEm = Date.now();
+  }
+  try {
+    await db.collection('crm_contatos').doc(tel).set({ ...extra, etapa, atualizadoEm: Date.now(), historicoEtapas: firebase.firestore.FieldValue.arrayUnion({ etapa, em: Date.now(), por: 'painel' }) }, { merge: true });
+    Object.assign(c, extra, { etapa }); showToast('Etapa atualizada ✓'); adminCrmRender();
+  } catch (e) { showToast('Não foi possível atualizar.', 'error'); }
+}
+async function adminCrmDetalhes(tel) {
+  const box = document.getElementById('crmd-' + tel), c = _crm.find(x => x.tel === tel);
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="padding:10px;opacity:.7;">Carregando...</div>';
+  const ms = (await db.collection('crm_contatos').doc(tel).collection('mensagens').orderBy('em', 'desc').limit(30).get()).docs.map(d => d.data()).reverse();
+  const hist = (c.historicoEtapas || []).map(h => `${escaparHTMLCatalogo(h.etapa)} (${new Date(h.em).toLocaleDateString('pt-BR')})`).join(' → ');
+  const ia = c.ultimaDecisaoIA ? `<div style="font-size:12px;margin-top:6px;">🤖 Última decisão da IA: <b>${escaparHTMLCatalogo(c.ultimaDecisaoIA.acao)}</b> — ${escaparHTMLCatalogo(c.ultimaDecisaoIA.motivo)}</div>` : '';
+  box.innerHTML = `<div style="margin-top:10px;border-top:1px solid #F0D6D3;padding-top:10px;font-size:13px;">
+    <div><b>Percurso:</b> ${hist || '—'}</div>${ia}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+      <div style="flex:1;min-width:200px;"><label style="font-size:12px;font-weight:700;">Anotações</label><textarea id="crmn-${escaparHTMLCatalogo(tel)}" rows="3">${escaparHTMLCatalogo(c.notas || '')}</textarea></div>
+      <div><label style="font-size:12px;font-weight:700;">Próximo follow-up</label><input type="date" id="crmf-${escaparHTMLCatalogo(tel)}" value="${escaparHTMLCatalogo(c.followup || '')}"><button onclick="adminCrmSalvar('${escaparHTMLCatalogo(tel)}')" style="margin-top:8px;padding:7px 12px;border:0;border-radius:9px;background:#D2737F;color:#fff;font-weight:700;">Salvar</button></div></div>
+    <div style="margin-top:10px;max-height:240px;overflow:auto;background:#FFF8F5;border-radius:10px;padding:8px;">${ms.length ? ms.map(m => `<div style="margin:3px 0;"><b>${m.de === 'cliente' ? 'Cliente' : m.de === 'bot' ? 'Bot' : 'Atendente'}:</b> ${escaparHTMLCatalogo(m.texto)}</div>`).join('') : 'Sem mensagens registradas.'}</div></div>`;
+}
+async function adminCrmSalvar(tel) {
+  const notas = document.getElementById('crmn-' + tel).value, followup = document.getElementById('crmf-' + tel).value;
+  await db.collection('crm_contatos').doc(tel).set({ notas, followup }, { merge: true });
+  Object.assign(_crm.find(x => x.tel === tel) || {}, { notas, followup }); showToast('Salvo ✓'); adminCrmRender();
+}
 
 // As fotos agora ficam no GitHub (grátis): o painel carrega as miniaturas sozinho, sem precisar clicar em "Ver foto"
 let _autoFotosTimer = null;
