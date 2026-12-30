@@ -4334,7 +4334,7 @@ document.addEventListener('keydown', evento => { if (evento.key === 'Escape') fe
 // ── BOT DE ATENDIMENTO (configurações e fila de atendimento humano) ──────────
 let _botCfg = null;
 const _botRotulos = { saudacao:'Saudação', perguntaTema:'Pergunta do tema', temaNaoEncontrado:'Tema não encontrado ({tema}, {temas})', listaModelos:'Lista de modelos ({tema}, {lista})', modeloInvalido:'Número inválido ({max})', descricaoModelo:'Descrição do modelo ({modelo}, {preco}, {descricao}, {link})', comoFunciona:'Como funciona o pedido', ofertaBump:'Oferta do adicional ({valorBump})', bumpInvalido:'Resposta inválida na oferta', bumpAceito:'Adicional aceito', bumpRecusado:'Adicional recusado', resumoPedido:'Resumo do pedido ({modelo}, {preco}, {bumpLinha})', retornante:'Cliente que já falou antes', humanoChamado:'Chamando atendente', midiaNaoEntendida:'Áudio ou imagem recebidos' };
-const _botCampos = { chamarHumanoSeRetornante:'Passar para humano quem já falou antes', usarHistoricoDoWhatsapp:'Reconhecer pelo histórico do WhatsApp (conversas anteriores ao bot)', tentativasTema:'Tentativas de achar o tema antes de chamar humano', diasParaRetornante:'Dias parado para contar como "voltou"', minutosSemRespostaBump:'Minutos sem responder a oferta do adicional', enviarFotoDoModelo:'Enviar a foto do modelo escolhido', ativo:'Oferecer o adicional (formulário + QR Code)', nome:'Nome do adicional', valor:'Valor do adicional (R$, 0 = não mostrar)', numero:'WhatsApp do atendente que recebe o aviso (ex: 5521999999999)' };
+const _botCampos = { chamarHumanoSeRetornante:'Passar para humano quem já falou antes', usarHistoricoDoWhatsapp:'Reconhecer pelo histórico do WhatsApp (conversas anteriores ao bot)', tentativasTema:'Tentativas de achar o tema antes de chamar humano', diasParaRetornante:'Dias parado para contar como "voltou"', minutosSemRespostaBump:'Minutos sem responder a oferta do adicional', enviarFotoDoModelo:'Enviar a foto do modelo escolhido', ativo:'Oferecer o adicional (formulário + QR Code)', nome:'Nome do adicional', valor:'Valor do adicional (R$, 0 = não mostrar)', numero:'WhatsApp do atendente que recebe o aviso, com DDI e DDD (ex: 5521999999999)' };
 function _botCampo(path, v, rot) {
   const k = escaparHTMLCatalogo(path), r = escaparHTMLCatalogo(rot || path.split('.').pop());
   if (typeof v === 'boolean') return `<label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13.5px;"><input type="checkbox" data-k="${k}" data-t="b" ${v ? 'checked' : ''}> ${r}</label>`;
@@ -4374,14 +4374,23 @@ async function adminSalvarBot() {
   try { await db.collection('config').doc('botConfig').set(novo); _botCfg = novo; showToast('Configurações do bot salvas ✓'); }
   catch (e) { showToast('Não foi possível salvar.', 'error'); }
 }
+function telefoneExibicaoBot(c) {
+  const candidato = String(c.telefone || '').trim();
+  if (/^\d{10,15}$/.test(candidato)) return candidato;
+  const chat = String(c.chatId || '').match(/^(\d{10,15})@c\.us$/);
+  if (chat) return chat[1];
+  const antigo = String(c.tel || '');
+  return /^\d{10,15}$/.test(antigo) ? antigo : '';
+}
 async function adminCarregarFilaBot() {
   const box = document.getElementById('adminBotFila');
   try {
     const s = await db.collection('bot_conversas').where('estado', '==', 'humano').get();
     const l = s.docs.map(d => d.data()).sort((a, b) => (b.atualizadoEm || 0) - (a.atualizadoEm || 0));
     box.innerHTML = `<h3 style="margin:0 0 8px;font-size:15px;">👤 Aguardando atendente (${l.length})</h3>` + (l.length ? l.map(c => `<div style="background:#fff;border:1px solid #F0D6D3;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-      <div style="flex:1;min-width:220px;font-size:13px;white-space:pre-line;"><b>${escaparHTMLCatalogo(c.nome || c.tel)}</b> · ${escaparHTMLCatalogo(c.tel)}${c.naoLida ? ' <span style="background:#FBE3E4;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;">nova mensagem</span>' : ''}\n${escaparHTMLCatalogo(c.resumo || c.motivo || '')}</div>
-      <a href="https://wa.me/${escaparHTMLCatalogo(c.tel)}" target="_blank" rel="noopener" style="padding:7px 12px;border:1.5px solid #F0D6D3;border-radius:9px;font-size:13px;font-weight:600;">Abrir no WhatsApp</a>
+      <div style="flex:1;min-width:220px;font-size:13px;white-space:pre-line;"><b>${escaparHTMLCatalogo(c.nome || 'Cliente')}</b> · ${escaparHTMLCatalogo(telefoneExibicaoBot(c) || 'Telefone indisponível')}${c.naoLida ? ' <span style="background:#FBE3E4;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;">nova mensagem</span>' : ''}\n${escaparHTMLCatalogo(c.resumo || c.motivo || '')}
+${c.avisoAtendente === 'pendente' ? '⚠ Aviso pendente: ' + escaparHTMLCatalogo(c.erroAviso || '') : ''}</div>
+      ${telefoneExibicaoBot(c) ? `<a href="https://wa.me/${telefoneExibicaoBot(c)}" target="_blank" rel="noopener" style="padding:7px 12px;border:1.5px solid #F0D6D3;border-radius:9px;font-size:13px;font-weight:600;">Abrir no WhatsApp</a>` : ''}
       <button onclick="adminBotDevolver('${escaparHTMLCatalogo(c.tel)}')" style="padding:7px 12px;border:0;border-radius:9px;background:#D2737F;color:#fff;font-weight:700;">Devolver ao bot</button></div>`).join('') : '<div style="padding:16px;opacity:.7;">Nenhum atendimento pendente.</div>');
   } catch (e) { box.innerHTML = ''; }
 }
@@ -4403,16 +4412,16 @@ async function adminCarregarCRM() {
 }
 function adminCrmRender() {
   const q = (document.getElementById('adminCrmBusca').value || '').toLowerCase();
-  const l = _crm.filter(c => !q || [c.nome, c.tel].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.ultimoContatoEm || 0) - (a.ultimoContatoEm || 0));
+  const l = _crm.filter(c => !q || [c.nome, c.tel, c.telefone].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.ultimoContatoEm || 0) - (a.ultimoContatoEm || 0));
   const hoje = new Date().toISOString().slice(0, 10), venc = _crm.filter(c => c.followup && c.followup <= hoje && c.etapa !== 'Venda concluída' && c.etapa !== 'Perdido');
   document.getElementById('adminCrmResumo').innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;">${CRM_ETAPAS.map(e => `<div style="background:#fff;border:1px solid #F0D6D3;border-radius:10px;padding:6px 12px;font-size:12px;"><b style="font-size:16px;">${_crm.filter(c => c.etapa === e).length}</b><br>${e}</div>`).join('')}</div>` +
     (venc.length ? `<div style="margin-top:10px;padding:10px 14px;background:#FBE3E4;border-radius:10px;font-size:13px;"><b>⏰ Follow-ups para hoje ou atrasados (${venc.length}):</b> ${venc.map(c => escaparHTMLCatalogo(c.nome || c.tel)).join(', ')}</div>` : '');
   document.getElementById('adminCrmLista').innerHTML = l.length ? l.map(c => `<div style="background:#fff;border:1px solid #F0D6D3;border-radius:12px;padding:12px;margin-bottom:8px;">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-      <div style="flex:1;min-width:200px;"><b>${escaparHTMLCatalogo(c.nome || c.tel)}</b> <span style="font-size:12px;opacity:.7;">${escaparHTMLCatalogo(c.tel)}</span>
+      <div style="flex:1;min-width:200px;"><b>${escaparHTMLCatalogo(c.nome || 'Cliente')}</b> <span style="font-size:12px;opacity:.7;">${escaparHTMLCatalogo(telefoneExibicaoBot(c) || 'Telefone indisponível')}</span>
         <div style="font-size:12.5px;opacity:.8;">${escaparHTMLCatalogo([c.tema, c.modelo].filter(Boolean).join(' · ') || 'Sem pedido ainda')} · último contato ${_crmQuando(c.ultimoContatoEm)}${c.vendas ? ' · ' + c.vendas + ' compra(s)' : ''}</div></div>
       <select onchange="adminCrmEtapa('${escaparHTMLCatalogo(c.tel)}',this.value)" style="width:auto;">${CRM_ETAPAS.map(e => `<option ${c.etapa === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
-      <a href="https://wa.me/${escaparHTMLCatalogo(c.tel)}" target="_blank" rel="noopener" style="padding:7px 12px;border:1.5px solid #F0D6D3;border-radius:9px;font-size:13px;font-weight:600;">WhatsApp</a>
+      ${telefoneExibicaoBot(c) ? `<a href="https://wa.me/${telefoneExibicaoBot(c)}" target="_blank" rel="noopener" style="padding:7px 12px;border:1.5px solid #F0D6D3;border-radius:9px;font-size:13px;font-weight:600;">WhatsApp</a>` : ''}
       <button onclick="adminCrmDetalhes('${escaparHTMLCatalogo(c.tel)}')" style="padding:7px 12px;border:1.5px solid #F0D6D3;border-radius:9px;background:#fff;font-weight:600;">Detalhes</button></div>
     <div id="crmd-${escaparHTMLCatalogo(c.tel)}"></div></div>`).join('') : '<div style="padding:30px;text-align:center;opacity:.7;">Nenhum contato ainda. Eles aparecem aqui quando o bot começa a atender.</div>';
 }
