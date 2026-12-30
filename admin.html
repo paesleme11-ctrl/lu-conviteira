@@ -4359,6 +4359,11 @@ async function adminCarregarBot() {
   const d = await db.collection('config').doc('botConfig').get();
   if (!d.exists) { box.innerHTML = '<div style="padding:24px;border:2px dashed #F0D6D3;border-radius:12px;">Ainda não há configurações. Abra o bot no computador (<b>iniciar-bot.bat</b>) uma vez, e volte aqui.</div>'; return; }
   const c = _botCfg = d.data();
+  c.lembreteCatalogo = {
+    link: '',
+    mensagem: '💌 Quer dar uma olhada nos nossos convites?\n{linkCatalogo}',
+    ...(c.lembreteCatalogo || {})
+  };
   c.textos = {
     perguntaEvento: 'Qual é o tipo do evento?\n\n1️⃣ Casamento\n2️⃣ 15 anos\n3️⃣ Festa de adulto\n4️⃣ Infantil',
     perguntaProcura: 'O que você procura?\n\n1️⃣ Convites digitais\n2️⃣ Filtro do Instagram\n3️⃣ Outros\n4️⃣ Falar com atendente',
@@ -4379,6 +4384,7 @@ async function adminCarregarBot() {
     sec('Decisão com Gemini (cliente que volta a falar)', _botCampo('gemini.ativo', !!(c.gemini || {}).ativo, 'Usar o Gemini para decidir entre oferta e humano') + _botCampo('gemini.modelo', (c.gemini || {}).modelo || 'gemini-2.5-flash-lite', 'Modelo do Gemini') + '<p style="font-size:12px;opacity:.7;">A chave do Gemini fica só no computador do bot (arquivo .env). Pagamento, reclamação e pendência vão sempre para humano, por regra fixa.</p>') +
     sec('Ofertas que o Gemini pode escolher', `<div class="admin-field"><label>Uma por linha: Nome :: Quando usar :: Texto da oferta (use {nomeSep} para o nome)</label><textarea rows="5" data-k="ofertas" data-t="of">${escaparHTMLCatalogo((c.ofertas || []).map(o => [o.nome, o.quando, o.texto].join(' :: ')).join('\n'))}</textarea></div>`) +
     sec('Regras', Object.entries(c.regras || {}).map(([k, v]) => _botCampo('regras.' + k, v, _botCampos[k])).join('')) +
+    sec('Lembrete do catálogo após 10 minutos', _botCampo('lembreteCatalogo.link', c.lembreteCatalogo.link, 'Link do catálogo') + _botCampo('lembreteCatalogo.mensagem', c.lembreteCatalogo.mensagem, 'Mensagem do lembrete ({linkCatalogo})')) +
     sec('Mensagens do bot', Object.entries(c.textos || {}).map(([k, v]) => _botCampo('textos.' + k, v, _botRotulos[k])).join('')) +
     sec('Palavras que chamam um atendente', `<div class="admin-field"><label>Separe por vírgula</label><input type="text" data-k="palavrasAtendente" data-t="a" value="${escaparHTMLCatalogo((c.palavrasAtendente || []).join(', '))}"></div>`) +
     sec('Sinônimos de temas', `<div class="admin-field"><label>Um por linha, no formato: Tema: sinônimo 1, sinônimo 2</label><textarea rows="5" data-k="sinonimos" data-t="o">${escaparHTMLCatalogo(sinon)}</textarea></div>`) +
