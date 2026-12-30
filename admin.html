@@ -4345,6 +4345,7 @@ Object.assign(_botRotulos, {
   ,explicarConfirmacao: 'Explicação de formulário e WhatsApp'
   ,escolhaConfirmacao: 'Escolha da modalidade de confirmação'
   ,ofertaFormulario: 'Oferta de preço do formulário ({valorFormulario})'
+  ,aposExplicacao: 'Pergunta após explicar a confirmação'
 });
 function _botCampo(path, v, rot) {
   const k = escaparHTMLCatalogo(path), r = escaparHTMLCatalogo(rot || path.split('.').pop());
@@ -4365,7 +4366,8 @@ async function adminCarregarBot() {
     transferencia: 'Obrigada pelos detalhes! 💖 Em instantes, alguém da nossa equipe vai continuar o atendimento por aqui.',
     transferenciaDireta: 'Vou transferir seu atendimento para nossa equipe. 💖 Em instantes, alguém vai falar com você por aqui.',
     ofertaConfirmacao: '🎁 Como você prefere a confirmação de presença?\n\n1️⃣ Formulário com QR Code {valorBump}\n2️⃣ Pelo WhatsApp\n3️⃣ Sem confirmação de presença',
-    escolhaConfirmacao: '🎁 Como você prefere a confirmação de presença?\n\n1️⃣ Formulário com QR Code\n2️⃣ Pelo WhatsApp',
+    escolhaConfirmacao: '💌 Como prefere receber as confirmações de presença?\n\n1️⃣ Formulário com QR Code\n2️⃣ Pelo WhatsApp\n3️⃣ Quero entender a diferença\n\nDigite o número da opção desejada. 😊',
+    aposExplicacao: 'Qual você prefere agora?\n\n1️⃣ Formulário com QR Code\n2️⃣ Pelo WhatsApp',
     ofertaFormulario: '✨ O formulário permite acompanhar as confirmações e usar o QR Code no controle de entrada.\n\n💰 O adicional custa *{valorFormulario}*.\n\nPosso incluir o formulário no seu pedido?\n\n1️⃣ Sim, incluir formulário\n2️⃣ Prefiro pelo WhatsApp',
     explicarConfirmacao: 'No formulário, o convidado confirma pelo botão no convite. Você recebe um link separado para acompanhar as confirmações. O QR Code ajuda no controle de entrada.\n\nPelo WhatsApp, o botão abre uma conversa no número que você escolher, com uma mensagem automática de confirmação.',
     ...(c.textos || {})
