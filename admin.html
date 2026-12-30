@@ -4340,6 +4340,11 @@ Object.assign(_botRotulos, {
   perguntaProcura: 'Pergunta do que o cliente procura',
   pedirDetalhes: 'Solicitação de detalhes para a equipe',
   transferencia: 'Mensagem de transferência'
+  ,transferenciaDireta: 'Transferência direta'
+  ,ofertaConfirmacao: 'Oferta de confirmação de presença'
+  ,explicarConfirmacao: 'Explicação de formulário e WhatsApp'
+  ,escolhaConfirmacao: 'Escolha da modalidade de confirmação'
+  ,ofertaFormulario: 'Oferta de preço do formulário ({valorFormulario})'
 });
 function _botCampo(path, v, rot) {
   const k = escaparHTMLCatalogo(path), r = escaparHTMLCatalogo(rot || path.split('.').pop());
@@ -4358,6 +4363,11 @@ async function adminCarregarBot() {
     perguntaProcura: 'O que você procura?\n\n1️⃣ Convites digitais\n2️⃣ Filtro do Instagram\n3️⃣ Outros\n4️⃣ Falar com atendente',
     pedirDetalhes: 'Me conta um pouquinho sobre o que você procura? Assim posso passar os detalhes para nossa equipe. 💌',
     transferencia: 'Obrigada pelos detalhes! 💖 Em instantes, alguém da nossa equipe vai continuar o atendimento por aqui.',
+    transferenciaDireta: 'Vou transferir seu atendimento para nossa equipe. 💖 Em instantes, alguém vai falar com você por aqui.',
+    ofertaConfirmacao: '🎁 Como você prefere a confirmação de presença?\n\n1️⃣ Formulário com QR Code {valorBump}\n2️⃣ Pelo WhatsApp\n3️⃣ Sem confirmação de presença',
+    escolhaConfirmacao: '🎁 Como você prefere a confirmação de presença?\n\n1️⃣ Formulário com QR Code\n2️⃣ Pelo WhatsApp',
+    ofertaFormulario: '✨ O formulário permite acompanhar as confirmações e usar o QR Code no controle de entrada.\n\n💰 O adicional custa *{valorFormulario}*.\n\nPosso incluir o formulário no seu pedido?\n\n1️⃣ Sim, incluir formulário\n2️⃣ Prefiro pelo WhatsApp',
+    explicarConfirmacao: 'No formulário, o convidado confirma pelo botão no convite. Você recebe um link separado para acompanhar as confirmações. O QR Code ajuda no controle de entrada.\n\nPelo WhatsApp, o botão abre uma conversa no número que você escolher, com uma mensagem automática de confirmação.',
     ...(c.textos || {})
   };
   const sec = (tit, html) => `<h3 style="margin:22px 0 8px;font-size:15px;">${tit}</h3><div style="background:#fff;border:1px solid #F0D6D3;border-radius:12px;padding:6px 14px 12px;">${html}</div>`;
