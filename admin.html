@@ -4335,6 +4335,12 @@ document.addEventListener('keydown', evento => { if (evento.key === 'Escape') fe
 let _botCfg = null;
 const _botRotulos = { saudacao:'Saudação', perguntaTema:'Pergunta do tema', temaNaoEncontrado:'Tema não encontrado ({tema}, {temas})', listaModelos:'Lista de modelos ({tema}, {lista})', modeloInvalido:'Número inválido ({max})', descricaoModelo:'Descrição do modelo ({modelo}, {preco}, {descricao}, {link})', comoFunciona:'Como funciona o pedido', ofertaBump:'Oferta do adicional ({valorBump})', bumpInvalido:'Resposta inválida na oferta', bumpAceito:'Adicional aceito', bumpRecusado:'Adicional recusado', resumoPedido:'Resumo do pedido ({modelo}, {preco}, {bumpLinha})', retornante:'Cliente que já falou antes', humanoChamado:'Chamando atendente', midiaNaoEntendida:'Áudio ou imagem recebidos' };
 const _botCampos = { chamarHumanoSeRetornante:'Passar para humano quem já falou antes', usarHistoricoDoWhatsapp:'Reconhecer pelo histórico do WhatsApp (conversas anteriores ao bot)', tentativasTema:'Tentativas de achar o tema antes de chamar humano', diasParaRetornante:'Dias parado para contar como "voltou"', minutosSemRespostaBump:'Minutos sem responder a oferta do adicional', enviarFotoDoModelo:'Enviar a foto do modelo escolhido', ativo:'Oferecer o adicional (formulário + QR Code)', nome:'Nome do adicional', valor:'Valor do adicional (R$, 0 = não mostrar)', numero:'WhatsApp do atendente que recebe o aviso, com DDI e DDD (ex: 5521999999999)' };
+Object.assign(_botRotulos, {
+  perguntaEvento: 'Pergunta do tipo de evento',
+  perguntaProcura: 'Pergunta do que o cliente procura',
+  pedirDetalhes: 'Solicitação de detalhes para a equipe',
+  transferencia: 'Mensagem de transferência'
+});
 function _botCampo(path, v, rot) {
   const k = escaparHTMLCatalogo(path), r = escaparHTMLCatalogo(rot || path.split('.').pop());
   if (typeof v === 'boolean') return `<label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13.5px;"><input type="checkbox" data-k="${k}" data-t="b" ${v ? 'checked' : ''}> ${r}</label>`;
@@ -4347,6 +4353,13 @@ async function adminCarregarBot() {
   const d = await db.collection('config').doc('botConfig').get();
   if (!d.exists) { box.innerHTML = '<div style="padding:24px;border:2px dashed #F0D6D3;border-radius:12px;">Ainda não há configurações. Abra o bot no computador (<b>iniciar-bot.bat</b>) uma vez, e volte aqui.</div>'; return; }
   const c = _botCfg = d.data();
+  c.textos = {
+    perguntaEvento: 'Qual é o tipo do evento?\n\n1️⃣ Casamento\n2️⃣ 15 anos\n3️⃣ Festa de adulto\n4️⃣ Infantil',
+    perguntaProcura: 'O que você procura?\n\n1️⃣ Convites digitais\n2️⃣ Filtro do Instagram\n3️⃣ Outros\n4️⃣ Falar com atendente',
+    pedirDetalhes: 'Me conta um pouquinho sobre o que você procura? Assim posso passar os detalhes para nossa equipe. 💌',
+    transferencia: 'Obrigada pelos detalhes! 💖 Em instantes, alguém da nossa equipe vai continuar o atendimento por aqui.',
+    ...(c.textos || {})
+  };
   const sec = (tit, html) => `<h3 style="margin:22px 0 8px;font-size:15px;">${tit}</h3><div style="background:#fff;border:1px solid #F0D6D3;border-radius:12px;padding:6px 14px 12px;">${html}</div>`;
   const sinon = Object.entries(c.sinonimos || {}).map(([k, v]) => k + ': ' + v.join(', ')).join('\n');
   box.innerHTML =
